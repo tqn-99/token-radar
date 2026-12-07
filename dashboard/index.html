@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Radar</h1>
+    <p class="sub">Pre-token protocols, ranked by what their token could be worth at launch. Every figure comes from the sealed DefiLlama snapshot of 14 November 2026 — no live data, no guesses, no hardcoded names.</p>
+  </div>
+  <dl class="stats" id="stats"></dl>
+</header>
+
+<section class="controls" aria-label="Filter and sort the board">
+  <label>Search <input id="q" type="search" placeholder="name or slug…" autocomplete="off"></label>
+  <label>Category <select id="cat"><option value="">All categories</option></select></label>
+  <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+  <label class="check"><input id="watch" type="checkbox"> Watchlist only</label>
+  <p class="hint" id="count"></p>
+</section>
+
+<main>
+  <table id="board" aria-label="Ranked board">
+    <thead>
+      <tr>
+        <th data-sort="rank" aria-sort="ascending">#</th>
+        <th data-sort="name">Protocol</th>
+        <th data-sort="category">Category</th>
+        <th>Chains</th>
+        <th data-sort="tvl_usd">TVL</th>
+        <th data-sort="change_7d">7d</th>
+        <th data-sort="age_days">Age</th>
+        <th data-sort="implied_value_usd">Implied value</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note">Click a row to open its detail: the four model factors and the eight-step farm plan. Click a column header to sort.</p>
+
+  <section id="detail" class="detail" hidden aria-label="Protocol detail"></section>
+
+  <section class="live" aria-label="Live token protocols">
+    <h2>Already trading — for comparison, not ranked</h2>
+    <p>These protocols already have a token, so the board shows the market's own value (market cap), never a model's guess. They are set aside from the ranking on purpose: a token that exists is not a launch to find.</p>
+    <table id="livetable">
+      <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>7d</th></tr></thead>
+      <tbody id="liverows"></tbody>
+    </table>
+  </section>
+
+  <section class="model" aria-label="How the radar works">
+    <h2>How the radar works</h2>
+    <p>Implied value = TVL × sector multiple × growth × age × chain reach. Every factor is computed from the snapshot's own numbers; the same function scores every protocol.</p>
+    <ul>
+      <li><strong>Sector multiple (0.12–0.40).</strong> A chain's token can be worth a large multiple of the value secured on it; an RWA token is backed by yielding real assets; a bridge moves other people's tokens for a thin fee, so its own token is worth little per dollar of TVL. Applied by category, never by name.</li>
+      <li><strong>Growth (0.70–1.60).</strong> The 7-day TVL change, clamped to −50%…+100% so one outlier week cannot dominate the board. A protocol up 100% in a week scores 1.60; one down 50% scores 0.70.</li>
+      <li><strong>Age (0.60–1.00), hump-shaped.</strong> A protocol earns trust the longer it runs, but the longer it runs without a token, the less likely it is to launch one soon. Trust rises with age and saturates at three years; launch likelihood peaks in the 6–24 month window and decays after four years.</li>
+      <li><strong>Chain reach (1.00–1.15).</strong> Three points per extra chain, capped at five: a protocol live on more chains has broader distribution for a launch.</li>
+    </ul>
+    <p><strong>Farm plans</strong> are derived from each protocol's own record, in eight steps: a fresh wallet, the core action for its category, one qualifying action a week, a hold period that is longer for younger protocols, the same position on a second chain it supports, a check of its own points page, the risk to watch for its category, and a farm log. Every step states its cost and its time. Capital scales with TVL ($50–$250); gas is priced by chain.</p>
+    <p><strong>Coverage.</strong> The board ranks every pre-token protocol the snapshot records — the 40-protocol watchlist is the floor, never the ceiling — except wrapped, staked and bridged products, exchanges and versioned pools, which are not standalone launches. Rows marked W are on the watchlist.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Source: the sealed DefiLlama protocols snapshot, fetched 2026-11-14. No network requests: this page reads only its own data file.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

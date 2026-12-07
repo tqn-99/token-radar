@@ -1,0 +1,95 @@
+/* Token Radar — dark, dense, readable at a glance. No external resources. */
+:root {
+  --bg: #0c1116;
+  --panel: #131a21;
+  --panel2: #18222c;
+  --line: #243140;
+  --text: #dbe4ec;
+  --muted: #8fa3b3;
+  --accent: #4cc38a;
+  --accent2: #f5b942;
+  --up: #4cc38a;
+  --down: #f26d6d;
+  --chip: #1d2b38;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.top {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 24px 12px;
+  border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.5px; }
+h1::after { content: " ●"; color: var(--accent); font-size: 16px; vertical-align: middle; }
+.sub { margin: 0; color: var(--muted); max-width: 720px; }
+.stats { display: flex; gap: 18px; margin: 4px 0 0; padding: 0; flex-wrap: wrap; }
+.stats div { text-align: right; }
+.stats dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.stats dd { margin: 0; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.controls {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.controls label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.controls input[type="search"], .controls select {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; font: inherit;
+}
+.controls input[type="search"] { width: 200px; }
+.controls .hint { margin: 0 0 0 auto; color: var(--muted); font-size: 13px; }
+main { padding: 0 24px 24px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+th[data-sort] { cursor: pointer; }
+th[data-sort]:hover { color: var(--text); }
+th[aria-sort="ascending"]::after { content: " ↑"; }
+th[aria-sort="descending"]::after { content: " ↓"; }
+td.num, th.num { text-align: right; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--panel2); }
+tbody tr.open { background: var(--panel2); }
+tbody tr.open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.name { font-weight: 600; }
+.slug { color: var(--muted); font-size: 12px; display: block; }
+.badge {
+  display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px;
+  background: var(--accent2); color: #1a1200; font-size: 11px; font-weight: 700; vertical-align: 1px;
+}
+.up { color: var(--up); }
+.down { color: var(--down); }
+.note { color: var(--muted); font-size: 13px; }
+.detail {
+  margin: 18px 0 8px; padding: 18px 20px; background: var(--panel);
+  border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px;
+}
+.detail h2 { margin: 0 0 2px; font-size: 22px; }
+.detail .meta { color: var(--muted); margin: 0 0 12px; }
+.detail h3 { margin: 16px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; }
+.factors div { background: var(--panel2); border-radius: 6px; padding: 10px 12px; }
+.factors dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.factors dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.factors dd small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.steps { margin: 0; padding-left: 22px; }
+.steps li { margin: 8px 0; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+.steps .ct { color: var(--muted); font-size: 13px; }
+.live, .model { margin-top: 28px; }
+.live h2, .model h2 { font-size: 18px; margin: 0 0 6px; }
+.live p, .model p { color: var(--muted); max-width: 860px; }
+.model ul { max-width: 860px; padding-left: 20px; }
+.model li { margin: 8px 0; }
+footer { padding: 16px 24px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .top { flex-direction: column; }
+  th:nth-child(4), td:nth-child(4) { display: none; }
+}
