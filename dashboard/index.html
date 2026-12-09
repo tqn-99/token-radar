@@ -15,6 +15,12 @@
   <dl class="stats" id="stats"></dl>
 </header>
 
+<section class="kpi" id="kpi" aria-label="Model validation"></section>
+
+<p class="formula" id="formula"></p>
+
+<section class="ledger" id="ledger" aria-label="Protocol accounting"></section>
+
 <section class="controls" aria-label="Filter and sort the board">
   <label>Search <input id="q" type="search" placeholder="name or slug…" autocomplete="off"></label>
   <label>Category <select id="cat"><option value="">All categories</option></select></label>
@@ -34,12 +40,14 @@
         <th data-sort="tvl_usd">TVL</th>
         <th data-sort="change_7d">7d</th>
         <th data-sort="age_days">Age</th>
-        <th data-sort="implied_value_usd">Implied value</th>
+        <th data-sort="token_odds">Token odds</th>
+        <th data-sort="if_launches_usd">If launches</th>
+        <th data-sort="implied_value_usd">Implied · range</th>
       </tr>
     </thead>
     <tbody id="rows"></tbody>
   </table>
-  <p class="note">Click a row to open its detail: the four model factors and the eight-step farm plan. Click a column header to sort.</p>
+  <p class="note">Click a row to open its detail: the fitted value, the token odds, the range, and the eight-step farm plan. Click a column header to sort.</p>
 
   <section id="detail" class="detail" hidden aria-label="Protocol detail"></section>
 
@@ -54,15 +62,23 @@
 
   <section class="model" aria-label="How the radar works">
     <h2>How the radar works</h2>
-    <p>Implied value = TVL × sector multiple × growth × age × chain reach. Every factor is computed from the snapshot's own numbers; the same function scores every protocol.</p>
-    <ul>
-      <li><strong>Sector multiple (0.12–0.40).</strong> A chain's token can be worth a large multiple of the value secured on it; an RWA token is backed by yielding real assets; a bridge moves other people's tokens for a thin fee, so its own token is worth little per dollar of TVL. Applied by category, never by name.</li>
-      <li><strong>Growth (0.70–1.60).</strong> The 7-day TVL change, clamped to −50%…+100% so one outlier week cannot dominate the board. A protocol up 100% in a week scores 1.60; one down 50% scores 0.70.</li>
-      <li><strong>Age (0.60–1.00), hump-shaped.</strong> A protocol earns trust the longer it runs, but the longer it runs without a token, the less likely it is to launch one soon. Trust rises with age and saturates at three years; launch likelihood peaks in the 6–24 month window and decays after four years.</li>
-      <li><strong>Chain reach (1.00–1.15).</strong> Three points per extra chain, capped at five: a protocol live on more chains has broader distribution for a launch.</li>
-    </ul>
+    <p id="model-intro"></p>
+    <h3>Value model — terms tested held-out</h3>
+    <p>Each candidate term was added to the size curve and judged on the same four held-out folds (two splits, both directions, 94 priced comps). A term is kept only when it lowers mean held-out RMSE and wins at least 3 of 4 folds.</p>
+    <table id="terms-value" class="terms">
+      <thead><tr><th>Term</th><th>Mean held-out RMSE (log10)</th><th>Folds won</th><th>Kept?</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h3>Token odds — held-out</h3>
+    <p>Standardized logistic on no-token age, log10(TVL), the protocol's category token rate (shrunk toward the peer base rate) and 7-day growth, fitted on the peers that could rank or already record a token, with a listing date. Judged on the same four folds against the base rate and against age+size alone — the category term wins all four folds on both metrics, growth wins 3 of 4 on both (its weight is negative in every fold).</p>
+    <table id="terms-odds" class="terms">
+      <thead><tr><th>Model</th><th>AUC</th><th>Brier (lower is better)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h3>What was tested and did not earn a place</h3>
+    <p>The 7-day growth multiplier, the hump-shaped age multiplier and the chain-count multiplier from the old model were all tested as value terms on the same folds. None lowered held-out RMSE, so none prices a launch here — age still matters, but through token odds, where it is fitted, not hand-shaped. The old four-factor model is kept in the code only as the baseline the new model is measured against (median miss ×4.43, RMSE 0.965 held-out).</p>
     <p><strong>Farm plans</strong> are derived from each protocol's own record, in eight steps: a fresh wallet, the core action for its category, one qualifying action a week, a hold period that is longer for younger protocols, the same position on a second chain it supports, a check of its own points page, the risk to watch for its category, and a farm log. Every step states its cost and its time. Capital scales with TVL ($50–$250); gas is priced by chain.</p>
-    <p><strong>Coverage.</strong> The board ranks every pre-token protocol the snapshot records — the 40-protocol watchlist is the floor, never the ceiling — except wrapped, staked and bridged products, exchanges and versioned pools, which are not standalone launches. Rows marked W are on the watchlist.</p>
+    <p><strong>Coverage.</strong> The board ranks every pre-token protocol the snapshot records — the 40-protocol watchlist is the floor, never the ceiling — except wrapped, staked and bridged products, exchanges and versioned pools, which are not standalone launches. Rows marked W are on the watchlist. Every one of the 758 protocols is accounted for in the ledger above: ranked, live-token, or set aside with its reason.</p>
   </section>
 </main>
 

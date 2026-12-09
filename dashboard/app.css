@@ -47,7 +47,8 @@ h1::after { content: " ●"; color: var(--accent); font-size: 16px; vertical-ali
 .controls .hint { margin: 0 0 0 auto; color: var(--muted); font-size: 13px; }
 main { padding: 0 24px 24px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#board { font-size: 13px; }
+th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
 th[data-sort] { cursor: pointer; }
 th[data-sort]:hover { color: var(--text); }
@@ -67,6 +68,26 @@ tbody tr.open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .note { color: var(--muted); font-size: 13px; }
+/* Evidence strip: the validation the model was held to, on the cover. */
+.kpi {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+  padding: 14px 24px 4px;
+}
+.kpi div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.kpi dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.kpi dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi dd.small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.formula { padding: 10px 24px 0; color: var(--text); max-width: 1100px; }
+.ledger { padding: 4px 24px 0; }
+.ledger h2 { font-size: 15px; margin: 8px 0 2px; }
+.ledger p { color: var(--muted); margin: 0; max-width: 1100px; }
+.ledger p strong { color: var(--text); }
+/* Terms tables in the model section. */
+table.terms { max-width: 860px; margin: 6px 0 14px; }
+table.terms th, table.terms td { white-space: normal; }
+table.terms tbody tr { cursor: default; }
+table.terms tbody tr:hover { background: none; }
+.model h3 { font-size: 14px; margin: 18px 0 4px; }
 .detail {
   margin: 18px 0 8px; padding: 18px 20px; background: var(--panel);
   border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px;

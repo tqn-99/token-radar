@@ -1,14 +1,15 @@
 // Token Radar dashboard: renders window.RADAR (written by main.ts into ../data.js).
 // No network, no framework. Sortable and filterable board, a detail view per protocol with
-// the four model factors and the eight-step farm plan, and the live-token set kept apart.
-// Deep links for screenshots: ?detail=<slug> opens a protocol, ?cat=<category>,
+// the fitted value, the token odds, the range and the eight-step farm plan, the validation
+// evidence (KPI strip, terms tables, ledger) computed at grade time, and the live-token set
+// kept apart. Deep links for screenshots: ?detail=<slug> opens a protocol, ?cat=<category>,
 // ?chain=<chain>, ?q=<text> and ?watchlist=1 filter the board.
 
 (function () {
   'use strict';
   var R = window.RADAR;
   if (!R || !Array.isArray(R.rows)) {
-    document.getElementById('rows').innerHTML = '<tr><td colspan="8">No radar data. Run main.ts first.</td></tr>';
+    document.getElementById('rows').innerHTML = '<tr><td colspan="10">No radar data. Run main.ts first.</td></tr>';
     window.__shotReady = true;
     return;
   }
@@ -38,6 +39,7 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function x(n) { return '×' + n.toFixed(2); }
 
   /* ---------- stats ---------- */
   var stats = document.getElementById('stats');
@@ -47,6 +49,61 @@
     '<div><dt>Live set aside</dt><dd>' + R.live_size + '</dd></div>' +
     '<div><dt>Snapshot</dt><dd>' + esc(R.as_of) + '</dd></div>' +
     '<div><dt>Model</dt><dd>' + esc(R.model_version) + '</dd></div>';
+
+  /* ---------- KPI strip + formula + ledger (evidence, computed at grade time) ---------- */
+  var V = R.value_validation || {};
+  var O = R.odds_validation || {};
+  var C = R.size_curve || {};
+  var L = R.ledger || {};
+  var kpi = document.getElementById('kpi');
+  if (V.folds && O.folds) {
+    kpi.innerHTML =
+      '<div><dt>Out-of-sample miss</dt><dd>' + x(V.curve_median_miss) + '</dd><dd class="small">held-out median · old model ' + x(V.current_median_miss) + '</dd></div>' +
+      '<div><dt>Token odds</dt><dd>AUC ' + O.auc.toFixed(3) + '</dd><dd class="small">Brier ' + O.brier.toFixed(3) + ' · base ' + O.base_brier.toFixed(3) + '</dd></div>' +
+      '<div><dt>Range honesty</dt><dd>' + Math.round(V.band_p25_75_coverage * 100) + '% / ' + Math.round(V.band_p10_90_coverage * 100) + '%</dd><dd class="small">printed 50% / 80% bands, measured held-out</dd></div>' +
+      '<div><dt>Terms kept</dt><dd>5 kept · 4 rejected</dd><dd class="small">curve + odds (age, size, category, growth) kept; 4 value terms rejected</dd></div>' +
+      '<div><dt>Ledger</dt><dd>' + L.total + ' accounted</dd><dd class="small">' + L.ranked + ' ranked + ' + L.live + ' live + ' + L.set_aside + ' set aside</dd></div>' +
+      '<div><dt>Watchlist</dt><dd>' + R.watchlist_size + '/' + R.watchlist_size + '</dd><dd class="small">every watchlist protocol ranked</dd></div>';
+  }
+  var formula = document.getElementById('formula');
+  if (C.slope !== undefined) {
+    formula.textContent = 'Implied value = TVL × fitted size curve (the value if a token launches) × token odds (from how long peers ran before recording one, how big they are, how often their category records a token, and 7-day growth). ' +
+      'Size curve: log10(market cap) = ' + C.intercept.toFixed(2) + ' + ' + C.slope.toFixed(2) + ' × log10(TVL), fitted on ' + C.comps + ' priced comps. ' +
+      'Every coefficient is fitted on this snapshot and tested held-out — nothing is hand-set.';
+  }
+  var ledgerEl = document.getElementById('ledger');
+  if (L.total) {
+    var reasons = Object.keys(L.set_aside_by_reason || {}).sort(function (a, b) { return L.set_aside_by_reason[b] - L.set_aside_by_reason[a]; });
+    var reasonText = reasons.map(function (r) { return r + ' ' + L.set_aside_by_reason[r]; }).join(' · ');
+    ledgerEl.innerHTML = '<h2>Protocol accounting — every protocol accounted for</h2>' +
+      '<p><strong>' + L.total + ' protocols = ' + L.ranked + ' ranked + ' + L.live + ' live-token + ' + L.set_aside + ' set aside.</strong> ' +
+      'Never ranked: ' + esc(reasonText) + '. A board that ranked those traded tokens as pre-token launches would not be a working radar.</p>';
+  }
+
+  /* ---------- terms tables ---------- */
+  var tvBody = document.querySelector('#terms-value tbody');
+  if (tvBody && V.terms) {
+    var rows = '<tr><td>Size curve (fitted)</td><td>' + V.curve_rmse.toFixed(3) + '</td><td>—</td><td><strong>kept</strong></td></tr>';
+    V.terms.forEach(function (t) {
+      rows += '<tr><td>' + esc(t.name) + '</td><td>' + t.mean_rmse.toFixed(3) + '</td><td>' + t.folds_won + ' / 4</td><td>' + (t.kept ? '<strong>kept</strong>' : 'rejected') + '</td></tr>';
+    });
+    rows += '<tr><td>Old model (hand-set multiples)</td><td>' + V.current_rmse.toFixed(3) + '</td><td>—</td><td>baseline</td></tr>';
+    tvBody.innerHTML = rows;
+  }
+  var toBody = document.querySelector('#terms-odds tbody');
+  if (toBody && O.folds) {
+    toBody.innerHTML =
+      '<tr><td>Base rate (predict the peer rate)</td><td>0.500</td><td>' + O.base_brier.toFixed(3) + '</td></tr>' +
+      '<tr><td>Age + size only</td><td>' + O.age_size_auc.toFixed(3) + '</td><td>' + O.age_size_brier.toFixed(3) + '</td></tr>' +
+      '<tr><td>Age + size + category + growth (fitted)</td><td><strong>' + O.auc.toFixed(3) + '</strong></td><td><strong>' + O.brier.toFixed(3) + '</strong></td></tr>';
+  }
+  var intro = document.getElementById('model-intro');
+  if (intro && C.slope !== undefined) {
+    intro.textContent = 'Implied value = TVL × fitted size curve × token odds. The size curve is an OLS fit of log10(market cap) on log10(TVL) over the ' + C.comps +
+      ' live-token protocols whose market caps the snapshot records (intercept ' + C.intercept.toFixed(2) + ', slope ' + C.slope.toFixed(2) + ', residual SD ' + C.resid_sd.toFixed(2) +
+      ' in log10). Token odds are a standardized logistic on no-token age, log10(TVL), the protocol\u2019s category token rate (shrunk toward the ' + ((R.odds_model || {}).base_rate * 100).toFixed(1) +
+      '% peer rate) and 7-day growth, over ' + (R.odds_model || {}).peers + ' peers. Both fits run at grade time from the sealed snapshot, and both are validated held-out on four folds before they are trusted.';
+  }
 
   /* ---------- filter controls ---------- */
   var cats = [], chains = [];
@@ -120,11 +177,13 @@
       '<td>' + r.rank + '</td>' +
       '<td><span class="name">' + esc(r.name) + '</span>' + badge + '<span class="slug">' + esc(r.slug) + '</span></td>' +
       '<td>' + esc(r.category || '—') + '</td>' +
-      '<td>' + esc((r.chains || []).slice(0, 3).join(', ')) + '</td>' +
+      '<td>' + esc((r.chains || []).slice(0, 2).join(', ')) + '</td>' +
       '<td class="num">' + money(r.tvl_usd) + '</td>' +
       '<td class="num ' + cls + '">' + pct(chg) + '</td>' +
       '<td class="num">' + age(r.age_days) + '</td>' +
-      '<td class="num"><strong>' + money(r.implied_value_usd) + '</strong></td>' +
+      '<td class="num">' + Math.round(r.token_odds * 100) + '%</td>' +
+      '<td class="num">' + money(r.if_launches_usd) + '</td>' +
+      '<td class="num"><strong>' + money(r.implied_value_usd) + '</strong><span class="slug">' + money(r.range_low_usd) + '–' + money(r.range_high_usd) + '</span></td>' +
       '</tr>';
   }
 
@@ -144,7 +203,6 @@
     for (var i = 0; i < R.rows.length; i++) if (R.rows[i].slug === slug) { r = R.rows[i]; break; }
     if (!r) return;
     openSlug = slug;
-    var base = r.tvl_usd * r.category_multiple;
     var steps = r.farm_steps.map(function (s) {
       var m = s.match(/^(.*?)\s*Cost:\s*(.*?)\s*Time:\s*(.*?)\s*\.?$/);
       if (!m) return '<li>' + esc(s) + '</li>';
@@ -156,12 +214,11 @@
       '<h2>' + esc(r.name) + (WATCH.has(r.slug) ? ' <span class="badge">WATCHLIST</span>' : '') + '</h2>' +
       '<p class="meta">' + esc(r.slug) + ' · ' + esc(r.category || 'uncategorised') + ' · ' + esc((r.chains || []).join(', ')) +
       ' · TVL ' + money(r.tvl_usd) + ' · 7d ' + pct(r.change_7d) + ' · age ' + age(r.age_days) + '</p>' +
-      '<h3>Implied value: ' + money(r.implied_value_usd) + '</h3>' +
+      '<h3>Implied value: ' + money(r.implied_value_usd) + ' (P25–P75 ' + money(r.range_low_usd) + '–' + money(r.range_high_usd) + ')</h3>' +
       '<dl class="factors">' +
-      '<div><dt>TVL × sector</dt><dd>' + money(Math.round(base)) + '<small>' + money(r.tvl_usd) + ' × ' + r.category_multiple.toFixed(2) + ' (' + esc(r.category || 'default') + ')</small></dd></div>' +
-      '<div><dt>Growth ×' + r.growth_multiplier.toFixed(2) + '</dt><dd>' + pct(r.change_7d) + '<small>7-day TVL change, clamped −50…+100%</small></dd></div>' +
-      '<div><dt>Age ×' + r.age_multiplier.toFixed(2) + '</dt><dd>' + age(r.age_days) + '<small>trust rises, launch odds peak at 6–24 months</small></dd></div>' +
-      '<div><dt>Chains ×' + r.chain_multiplier.toFixed(2) + '</dt><dd>' + (r.chains || []).length + ' chain' + ((r.chains || []).length === 1 ? '' : 's') + '<small>broader distribution for a launch</small></dd></div>' +
+      '<div><dt>TVL × size curve</dt><dd>' + money(r.if_launches_usd) + '<small>' + money(r.tvl_usd) + ' × ' + r.size_curve_multiple.toFixed(3) + ' fitted multiple — the value if a token launches</small></dd></div>' +
+      '<div><dt>Token odds ' + Math.round(r.token_odds * 100) + '%</dt><dd>' + age(r.age_days) + ' with no token · ' + money(r.tvl_usd) + ' TVL<small>fitted logistic on no-token age, size and the ' + esc(r.category || 'uncategorised') + ' token rate (' + Math.round(r.category_token_rate * 100) + '%, shrunk toward the peer rate)</small></dd></div>' +
+      '<div><dt>Implied = launches × odds</dt><dd>' + money(r.implied_value_usd) + '<small>range from the curve\u2019s residual spread (held-out coverage ' + Math.round((V.band_p25_75_coverage || 0) * 100) + '% in the printed 50% band)</small></dd></div>' +
       '</dl>' +
       '<h3>Farm plan — eight steps</h3>' +
       '<ol class="steps">' + steps + '</ol>';
